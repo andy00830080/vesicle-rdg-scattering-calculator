@@ -27,15 +27,21 @@ A Python scientific calculation engine and interactive web application for model
 - **Multilamellar Liposome (MLV):** Concentric bilayers of thickness $d_b$ separated by aqueous layers of thickness $d_w$:
   $$F_{\text{MLV}}(q) = \frac{\sum_{k=1}^{N_L} \left[ r_{o,k}^3 \Phi(q r_{o,k}) - r_{i,k}^3 \Phi(q r_{i,k}) \right]}{\sum_{k=1}^{N_L} \left( r_{o,k}^3 - r_{i,k}^3 \right)}$$
 
-### 2. Specific Turbidity $\tau^*$ and Scaling Exponent $n$
-$$\tau^* = \frac{\tau}{C} = \frac{8\pi^4 n_m^4}{\lambda_0^4 \rho} \left(\frac{m^2-1}{m^2+2}\right)^2 V_{\text{lipid}} \cdot \pi \int_0^\pi (1 + \cos^2\theta) P(q(\theta)) \sin\theta \, d\theta$$
+### 2. Specific Turbidity $\tau^{**}$, Specific Rayleigh Ratio $R^{**}(\theta)$, and Wavelength Exponent $n$
+Normalized by the dimensionless surfactant weight fraction $w = C/\rho_m$ in pure SI units ($\text{m}^{-1}$):
+
+$$\tau^{**} = \frac{\tau}{w} = \frac{9\pi^2 n_m^4}{\lambda_0^4} \left(\frac{\rho_m}{\rho_b}\right) M_s^2 V_{\text{lipid}} \cdot \pi \int_0^\pi (1 + \cos^2\theta) P(q(\theta)) \sin\theta \, d\theta \quad [\text{m}^{-1}]$$
+
+$$R^{**}(\theta) = \frac{R(\theta)}{w} = \frac{9\pi^2 n_m^4}{\lambda_0^4} \left(\frac{\rho_m}{\rho_b}\right) M_s^2 V_{\text{lipid}} \cdot \frac{1 + \cos^2\theta}{2} P(q(\theta)) \quad [\text{m}^{-1}]$$
+
+where $M_s = \frac{m^2-1}{m^2+2}$ (with $m = n_b / n_m$, e.g. $m = 1.1$ for $n_b = 1.466$ and $n_m = 1.333$) and $\tau^{**} = 2\pi \int_0^\pi R^{**}(\theta) \sin\theta \, d\theta$.
 
 - **Rayleigh Scattering Limit ($q a \ll 1$):**
-  - **Solid Spheres:** $\tau^* \propto a^3$
-  - **Unilamellar Vesicles:** $\tau^* \propto a^2 d_b$ (weaker radius dependence due to bilayer volume fraction $\phi_b \ll 1$)
-  - **Multilamellar Liposomes:** $\tau^* \propto a^3 \frac{d_b}{d_b + d_w}$
+  - **Solid Spheres:** $\tau^{**} \propto a^3$
+  - **Unilamellar Vesicles:** $\tau^{**} \propto a^2 d_b$ (weaker radius dependence due to bilayer volume fraction $\phi_b \ll 1$)
+  - **Multilamellar Liposomes:** $\tau^{**} \propto a^3 \frac{d_b}{d_b + d_w}$
 - **RDG Regime ($20 \le a \le 1000\text{ nm}$):**
-  - Local radius scaling exponent $n = \frac{d\ln\tau^*}{d\ln a}$ transitions from $2.0 \to \sim 0.4$ for vesicles, and $2.0 \to \sim 1.1$ for liposomes.
+  - Local wavelength exponent $n = -\frac{d\ln\tau^{**}}{d\ln\lambda}$ transitions from $4.0$ in the Rayleigh limit down to $\sim 2.0$ as particle radius $a$ increases.
 
 ---
 
@@ -52,11 +58,14 @@ pip install -r requirements.txt
 ### 2. Run the Calculation Script in Terminal
 You can use the standalone script `vesicle_scattering.py` for command-line calculations:
 ```bash
-# Calculate specific turbidity and scaling exponent for a 50 nm vesicle
+# Calculate specific turbidity and wavelength exponent for a 50 nm vesicle
 python vesicle_scattering.py --radius 50 --morphology vesicle
 
-# Calculate for a 100 nm multilamellar liposome
-python vesicle_scattering.py --radius 100 --morphology mlv --db 3.4 --dw 3.0
+# Calculate for a 300 nm multilamellar liposome (auto full concentric)
+python vesicle_scattering.py --radius 300 --morphology mlv --db 2.4 --dw 50.0
+
+# Calculate for an oligolamellar / multilamellar liposome with user-specified layers (e.g. 4 layers)
+python vesicle_scattering.py --radius 300 --morphology mlv --db 2.4 --dw 50.0 --n-layers 4
 
 # Command-line options
 python vesicle_scattering.py --help
