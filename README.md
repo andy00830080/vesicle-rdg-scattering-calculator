@@ -1,8 +1,11 @@
 # Vesicle & Liposome Light Scattering and Spectroturbidimetry Calculator
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://vesicle-rdg-scattering-calculator-j47jid9vp97ckwjdpjv5mo.streamlit.app/)
 [![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.jcis.2020.05.085-blue.svg)](https://doi.org/10.1016/j.jcis.2020.05.085)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-App-green.svg)](https://streamlit.io/)
+
+> **🚀 Live Web App:** Launch the interactive calculator directly in your browser—no installation required:  
+> **[https://vesicle-rdg-scattering-calculator-j47jid9vp97ckwjdpjv5mo.streamlit.app/](https://vesicle-rdg-scattering-calculator-j47jid9vp97ckwjdpjv5mo.streamlit.app/)**
 
 A Python scientific calculation engine and interactive web application for modeling the light scattering intensities and spectroturbidimetry of dispersions of **unilamellar vesicles (ULVs)**, **multilamellar liposomes (MLVs)**, and **solid spheres**, based on the theoretical and experimental framework published in the *Journal of Colloid and Interface Science*.
 
@@ -50,8 +53,8 @@ where $M_s = \frac{m^2-1}{m^2+2}$ (with $m = n_b / n_m$, e.g. $m = 1.1$ for $n_b
 ### 1. Installation
 Clone the repository and install the dependencies:
 ```bash
-git clone <your-repo-url>
-cd <repo-folder>
+git clone https://github.com/andy00830080/vesicle-rdg-scattering-calculator.git
+cd vesicle-rdg-scattering-calculator
 pip install -r requirements.txt
 ```
 
@@ -80,22 +83,17 @@ Open your web browser and navigate to:
 
 ---
 
-## 🌐 Public Deployment (Share with Readers & Collaborators)
+## 🌐 Live Web App & Deployment
 
-You can deploy this web application online for free so anyone can use it directly from a web browser without installing Python:
+The interactive web application is publicly deployed on Streamlit Community Cloud:
+- **Live App:** [https://vesicle-rdg-scattering-calculator-j47jid9vp97ckwjdpjv5mo.streamlit.app/](https://vesicle-rdg-scattering-calculator-j47jid9vp97ckwjdpjv5mo.streamlit.app/)
+- **Source Repository:** [https://github.com/andy00830080/vesicle-rdg-scattering-calculator](https://github.com/andy00830080/vesicle-rdg-scattering-calculator)
 
-### Method 1: Streamlit Community Cloud (Recommended — Free & Instant)
-1. Push this folder to a GitHub repository (e.g. `github.com/<username>/vesicle-scattering-calculator`).
-2. Visit [share.streamlit.io](https://share.streamlit.io/) and log in with your GitHub account.
-3. Click **"New app"**, select your repository, branch (`main`), and set the main file path to `app.py`.
+### Self-Hosting on Streamlit Community Cloud (Free)
+1. Fork or push this repository (`andy00830080/vesicle-rdg-scattering-calculator`) on GitHub.
+2. Visit [share.streamlit.io](https://share.streamlit.io/) and sign in with your GitHub account.
+3. Click **"Create app"**, select your repository, branch (`main`), and main file path (`app.py`).
 4. Click **"Deploy!"**.
-5. Streamlit will generate a permanent public URL (e.g. `https://vesicle-scattering.streamlit.app`) that you can share in papers, presentations, and on research websites.
-
-### Method 2: Hugging Face Spaces (Free)
-1. Create a free account at [huggingface.co](https://huggingface.co/).
-2. Click **New Space** -> Choose **Streamlit** as the Space SDK.
-3. Push `app.py`, `vesicle_scattering.py`, and `requirements.txt` to the Space repository.
-4. Your app is instantly live with a public URL.
 
 ---
 
