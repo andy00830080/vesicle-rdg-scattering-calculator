@@ -10,6 +10,33 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import vesicle_scattering as vs
 
+_SUPERSCRIPT_MAP = str.maketrans("0123456789-+", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺")
+
+
+def fmt_sci_unicode(val: float, decimals: int = 2) -> str:
+    """Format a number in scientific symbol notation with Unicode superscripts (e.g. 2.10 × 10⁴)."""
+    if val == 0.0 or not np.isfinite(val):
+        return f"{val:.{decimals}f}"
+    exp = int(np.floor(np.log10(abs(val))))
+    mant = val / (10.0 ** exp)
+    if round(abs(mant), decimals) >= 10.0:
+        mant /= 10.0
+        exp += 1
+    exp_str = str(exp).translate(_SUPERSCRIPT_MAP)
+    return f"{mant:.{decimals}f} × 10{exp_str}"
+
+
+def fmt_sci_latex(val: float, decimals: int = 2) -> str:
+    """Format a number in LaTeX scientific notation without outer $ delimiters (e.g. 2.10 \\times 10^{4})."""
+    if val == 0.0 or not np.isfinite(val):
+        return f"{val:.{decimals}f}"
+    exp = int(np.floor(np.log10(abs(val))))
+    mant = val / (10.0 ** exp)
+    if round(abs(mant), decimals) >= 10.0:
+        mant /= 10.0
+        exp += 1
+    return f"{mant:.{decimals}f} \\times 10^{{{exp}}}"
+
 # Page configuration
 st.set_page_config(
     page_title="Vesicle & Liposome Scattering Calculator",
@@ -103,15 +130,15 @@ else:
 
 col_sb1, col_sb2 = st.sidebar.columns(2)
 with col_sb1:
-    radius_nm = st.number_input("Radius a (nm)", min_value=5.0, max_value=2000.0, value=50.0, step=5.0)
+    radius_nm = st.number_input("Radius $a$ (nm)", min_value=5.0, max_value=2000.0, value=50.0, step=5.0)
 with col_sb2:
-    lambda_nm = float(st.number_input("Wavelength λ (nm)", min_value=350, max_value=700, value=350, step=1))
+    lambda_nm = float(st.number_input("Wavelength $\\lambda$ (nm)", min_value=350, max_value=700, value=350, step=1))
 
 col_sb3, col_sb4 = st.sidebar.columns(2)
 with col_sb3:
-    db_nm = st.number_input("Bilayer db (nm)", min_value=0.5, max_value=20.0, value=default_db, step=0.1)
+    db_nm = st.number_input("Bilayer $d_b$ (nm)", min_value=0.5, max_value=20.0, value=default_db, step=0.1)
 with col_sb4:
-    dw_nm = st.number_input("Water dw (nm)", min_value=0.5, max_value=500.0, value=default_dw, step=0.5)
+    dw_nm = st.number_input("Water $d_w$ (nm)", min_value=0.5, max_value=500.0, value=default_dw, step=0.5)
 
 # MLV Layers Input Section
 st.sidebar.markdown("---")
@@ -134,7 +161,7 @@ if mlv_layer_mode == "Custom Number of Layers":
         st.session_state.mlv_custom_n_layers = max(1, max_possible_layers)
 
     user_layers_input = st.sidebar.number_input(
-        f"Layers Count N_L (Max: {max_possible_layers})",
+        f"Layers Count $N_L$ (Max: {max_possible_layers})",
         min_value=1,
         max_value=1000,
         value=st.session_state.mlv_custom_n_layers,
@@ -144,12 +171,12 @@ if mlv_layer_mode == "Custom Number of Layers":
     )
     n_layers_selected = min(int(user_layers_input), max_possible_layers)
     if user_layers_input > max_possible_layers:
-        st.sidebar.warning(f"⚠️ Capped at {max_possible_layers} layers (maximum physically fitting in radius {radius_nm:.1f} nm).")
+        st.sidebar.warning(f"⚠️ Capped at {max_possible_layers} layers (maximum physically fitting in radius $a = {radius_nm:.1f}$ nm).")
     else:
-        st.sidebar.caption(f"Using **{n_layers_selected} layers** (outer radius = {radius_nm:.1f} nm, D = {db_nm + dw_nm:.1f} nm)")
+        st.sidebar.caption(f"Using **{n_layers_selected} layers** ($a = {radius_nm:.1f}$ nm, $D = {db_nm + dw_nm:.1f}$ nm)")
 else:
     n_layers_selected = None
-    st.sidebar.caption(f"Auto mode: **{auto_layers} concentric layers** fit inside radius {radius_nm:.1f} nm")
+    st.sidebar.caption(f"Auto mode: **{auto_layers} concentric layers** fit inside radius $a = {radius_nm:.1f}$ nm")
 
 st.sidebar.markdown("---")
 
@@ -157,20 +184,20 @@ col_sb5, col_sb6 = st.sidebar.columns(2)
 with col_sb5:
     nb = st.number_input("Lipid index $n_b$", min_value=1.30, max_value=1.80, value=default_nb, step=0.005, format="%.3f")
 with col_sb6:
-    rho_val = st.number_input("Density $ρ$ (kg/m³)", min_value=500.0, max_value=2500.0, value=default_rho, step=10.0)
+    rho_val = st.number_input("Density $\\rho$ ($\\text{kg/m}^3$)", min_value=500.0, max_value=2500.0, value=default_rho, step=10.0)
 
-use_dispersion = st.sidebar.checkbox("Apply Water Cauchy Dispersion n_m(λ)", value=False)
+use_dispersion = st.sidebar.checkbox("Apply Water Cauchy Dispersion $n_m(\\lambda)$", value=False)
 if use_dispersion:
     nm_val = vs.water_refractive_index(lambda_nm)
-    st.sidebar.caption(f"Calculated Water index: n_m = {nm_val:.4f}")
+    st.sidebar.caption(f"Calculated Water index: $n_m = {nm_val:.4f}$")
 else:
-    nm_val = st.sidebar.number_input("Medium index n_m", min_value=1.0, max_value=2.0, value=1.333, step=0.001, format="%.3f")
+    nm_val = st.sidebar.number_input("Medium index $n_m$", min_value=1.0, max_value=2.0, value=1.333, step=0.001, format="%.3f")
 
 # Main Application Tabs
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📊 Single Calculation & Comparison",
-    "📈 Size Scaling (τ** vs Radius a)",
-    "📐 Angular Scattering R**(θ) & P(θ)",
+    "📈 Size Scaling ($\\tau^{**}$ vs Radius $a$)",
+    "📐 Angular Scattering $R^{**}(\\theta)$ & $P(\\theta)$",
     "🌈 Spectroturbidimetry & Size Inversion",
     "📖 Theory & Equations",
 ])
@@ -179,7 +206,7 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # TAB 1: Single Calculation & Comparison
 # -------------------------------------------------------------
 with tab1:
-    st.subheader(f"Particle Analysis at Radius a = {radius_nm:.1f} nm, λ = {lambda_nm:.0f} nm")
+    st.subheader(f"Particle Analysis at Radius $a = {radius_nm:.1f}$ nm, $\\lambda = {lambda_nm:.0f}$ nm")
 
     # Compute values for all 3 morphologies
     res_vesicle = vs.specific_turbidity(radius_nm, db_nm, dw_nm, lambda_nm, nm_val, nb, rho_val, "vesicle")
@@ -193,78 +220,78 @@ with tab1:
     # KPI Metrics for Vesicle & MLV
     m1, m2, m3, m4, m5 = st.columns(5)
     with m1:
-        st.metric("Vesicle RDG τ**", f"{res_vesicle['tau_star_star']:.2e} m⁻¹", help="Specific Turbidity normalized by dimensionless weight fraction w under RDG theory (SI, m⁻¹)")
+        st.metric("Vesicle RDG $\\tau^{**}$", f"{fmt_sci_unicode(res_vesicle['tau_star_star'], 2)} m⁻¹", help="Specific Turbidity normalized by dimensionless weight fraction w under RDG theory (SI, m⁻¹)")
     with m2:
-        st.metric("Vesicle Rayleigh τ**", f"{res_vesicle['tau_star_star_rayleigh']:.2e} m⁻¹", help="Rayleigh scattering limit (small particles, m⁻¹)")
+        st.metric("Vesicle Rayleigh $\\tau^{**}$", f"{fmt_sci_unicode(res_vesicle['tau_star_star_rayleigh'], 2)} m⁻¹", help="Rayleigh scattering limit (small particles, m⁻¹)")
     with m3:
         st.metric("RDG / Rayleigh Ratio", f"{res_vesicle['rdg_to_rayleigh_ratio']:.3f}", help="Turbidity reduction factor due to intraparticle interference")
     with m4:
-        st.metric("Wavelength Exponent n", f"{n_vesicle:.2f}", help="Local wavelength exponent n = -d(ln τ**)/d(ln λ); transitions from 4.0 in the Rayleigh limit down to ~2.0–2.4 for large particles")
+        st.metric("Wavelength Exponent $n$", f"{n_vesicle:.2f}", help="Analytical wavelength exponent n = -d(ln τ**)/d(ln λ); transitions from 4.0 in the Rayleigh limit down to ~2.0–2.4 for large particles")
     with m5:
-        st.metric("Bilayer Vol Fraction", f"{res_vesicle['lipid_volume_fraction']*100:.1f} %", help="Fraction of vesicle envelope occupied by surfactant bilayer")
+        st.metric("Bilayer Vol Fraction $\\phi_b$", f"{res_vesicle['lipid_volume_fraction']*100:.1f} %", help="Fraction of vesicle envelope occupied by surfactant bilayer")
 
     st.write("---")
 
     # Comparison Table
-    st.markdown("#### Comparison Across Particle Morphologies (SI Units: m⁻¹)")
+    st.markdown("#### Comparison Across Particle Morphologies (SI Units: $\\text{m}^{-1}$)")
+    layer_word = "layer" if res_mlv["n_layers"] == 1 else "layers"
     mlv_row_label = (
-        f"Multilamellar Liposome (MLV, {res_mlv['n_layers']} layers)"
+        f"Multilamellar Liposome (MLV, $N_L = {res_mlv['n_layers']}$ {layer_word})"
         if n_layers_selected is not None
-        else f"Multilamellar Liposome (MLV, full: {res_mlv['n_layers']} layers)"
+        else f"Multilamellar Liposome (MLV, full: $N_L = {res_mlv['n_layers']}$ {layer_word})"
     )
-    comp_data = {
-        "Morphology": [
+    comp_rows = [
+        (
             "Unilamellar Vesicle (ULV)",
-            mlv_row_label,
-            "Solid Homogeneous Sphere (Ref)",
-        ],
-        "Bilayer Vol Fraction (ϕ)": [
             f"{res_vesicle['lipid_volume_fraction']:.3f}",
-            f"{res_mlv['lipid_volume_fraction']:.3f}",
-            "1.000",
-        ],
-        "Lipid Volume / particle (m³)": [
-            f"{res_vesicle['v_lipid_m3']:.2e}",
-            f"{res_mlv['v_lipid_m3']:.2e}",
-            f"{res_sphere['v_lipid_m3']:.2e}",
-        ],
-        "RDG Specific Turbidity τ** (m⁻¹)": [
-            f"{res_vesicle['tau_star_star']:.3e}",
-            f"{res_mlv['tau_star_star']:.3e}",
-            f"{res_sphere['tau_star_star']:.3e}",
-        ],
-        "Rayleigh Limit τ** (m⁻¹)": [
-            f"{res_vesicle['tau_star_star_rayleigh']:.3e}",
-            f"{res_mlv['tau_star_star_rayleigh']:.3e}",
-            f"{res_sphere['tau_star_star_rayleigh']:.3e}",
-        ],
-        "RDG / Rayleigh Ratio": [
+            f"${fmt_sci_latex(res_vesicle['v_lipid_m3'], 2)}$",
+            f"${fmt_sci_latex(res_vesicle['tau_star_star'], 3)}$",
+            f"${fmt_sci_latex(res_vesicle['tau_star_star_rayleigh'], 3)}$",
             f"{res_vesicle['rdg_to_rayleigh_ratio']:.4f}",
-            f"{res_mlv['rdg_to_rayleigh_ratio']:.4f}",
-            f"{res_sphere['rdg_to_rayleigh_ratio']:.4f}",
-        ],
-        "Wavelength Exponent (n)": [
             f"{n_vesicle:.2f}",
+        ),
+        (
+            mlv_row_label,
+            f"{res_mlv['lipid_volume_fraction']:.3f}",
+            f"${fmt_sci_latex(res_mlv['v_lipid_m3'], 2)}$",
+            f"${fmt_sci_latex(res_mlv['tau_star_star'], 3)}$",
+            f"${fmt_sci_latex(res_mlv['tau_star_star_rayleigh'], 3)}$",
+            f"{res_mlv['rdg_to_rayleigh_ratio']:.4f}",
             f"{n_mlv:.2f}",
+        ),
+        (
+            "Solid Homogeneous Sphere (Ref)",
+            "1.000",
+            f"${fmt_sci_latex(res_sphere['v_lipid_m3'], 2)}$",
+            f"${fmt_sci_latex(res_sphere['tau_star_star'], 3)}$",
+            f"${fmt_sci_latex(res_sphere['tau_star_star_rayleigh'], 3)}$",
+            f"{res_sphere['rdg_to_rayleigh_ratio']:.4f}",
             f"{n_sphere:.2f}",
-        ],
-    }
-    df_comp = pd.DataFrame(comp_data)
-    st.dataframe(df_comp, use_container_width=True, hide_index=True)
+        ),
+    ]
+    comp_table_md = "\n".join(
+        [
+            "| Morphology | Bilayer Vol Fraction ($\\phi_b$) | Bilayer Volume / particle ($\\text{m}^3$) | RDG Specific Turbidity $\\tau^{**}$ ($\\text{m}^{-1}$) | Rayleigh Limit $\\tau^{**}$ ($\\text{m}^{-1}$) | RDG / Rayleigh Ratio | Wavelength Exponent ($n$) |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            *[f"| {' | '.join(row)} |" for row in comp_rows],
+        ]
+    )
+    st.markdown(comp_table_md)
 
     # Contextual insight
     if n_layers_selected == 1:
         st.info(
-            f"💡 **Key Insight:** When configured with **N_L = 1 layer**, the multilamellar liposome "
-            f"reduces identically to a unilamellar vesicle (ULV) with identical lipid volume ({res_mlv['v_lipid_m3']:.2e} m³) "
-            f"and identical specific turbidity ({res_mlv['tau_star_star']:.2e} m⁻¹)."
+            f"💡 **Key Insight:** When configured with **$N_L = 1$ layer**, the multilamellar liposome "
+            f"reduces identically to a unilamellar vesicle (ULV) with identical lipid volume "
+            f"(${fmt_sci_latex(res_mlv['v_lipid_m3'], 2)}\\text{{ m}}^3$) "
+            f"and identical specific turbidity (${fmt_sci_latex(res_mlv['tau_star_star'], 2)}\\text{{ m}}^{{-1}}$)."
         )
     elif n_layers_selected is not None:
         st.info(
             f"💡 **MLV Layer Insight:** Modeling an oligolamellar / multilamellar liposome with **{res_mlv['n_layers']} concentric bilayers** "
             f"(bilayer $d_b = {db_nm:.1f}$ nm, water layer $d_w = {dw_nm:.1f}$ nm, repeat $D = {db_nm+dw_nm:.1f}$ nm). "
             f"The remaining interior core inside layer {res_mlv['n_layers']} is aqueous. Its lipid volume fraction is **{res_mlv['lipid_volume_fraction']*100:.1f}%**, "
-            f"giving a specific turbidity of **{res_mlv['tau_star_star']:.3e} m⁻¹**."
+            f"giving a specific turbidity of **${fmt_sci_latex(res_mlv['tau_star_star'], 3)}\\text{{ m}}^{{-1}}$**."
         )
     else:
         st.info(
@@ -272,7 +299,7 @@ with tab1:
             f"for vesicles is **{res_vesicle['lipid_volume_fraction']*100:.1f}%** (significantly less than 1), "
             f"vesicles scatter far less light per unit surfactant mass than solid spheres of the same radius "
             f"(by a factor of ~{res_sphere['tau_star_star']/res_vesicle['tau_star_star']:.1f}× at this radius). "
-            f"In the Rayleigh regime, vesicle turbidity scales as **a² · d_b** rather than **a³**."
+            f"In the Rayleigh regime, vesicle turbidity scales as **$a^2 \\cdot d_b$** rather than **$a^3$**."
         )
 
 @st.cache_data(show_spinner=False)
@@ -355,16 +382,16 @@ def compute_size_scaling_curves(
 # TAB 2: Size Scaling (tau** vs Radius a)
 # -------------------------------------------------------------
 with tab2:
-    st.subheader("Specific Turbidity τ** vs Particle Radius (Scaling Curves)")
+    st.subheader("Specific Turbidity $\\tau^{**}$ vs Particle Radius $a$ (Scaling Curves)")
     st.markdown(
-        f"Reproduces the core theoretical scaling curves from Hsieh et al. (2020) over particle radii from **10 nm to 1000 nm** at **λ = {lambda_nm:.0f} nm**."
+        f"Reproduces the core theoretical scaling curves from Hsieh et al. (2020) over particle radii from **10 nm to 1000 nm** at **$\\lambda = {lambda_nm:.0f}$ nm**."
     )
 
     col_t2_ctrl1, col_t2_ctrl2, col_t2_ctrl3 = st.columns(3)
     with col_t2_ctrl1:
         show_rayleigh = st.checkbox("Show Rayleigh Limits (dashed curves)", value=True)
     with col_t2_ctrl2:
-        radius_step_nm = st.select_slider("Radius Step Δa (nm)", options=[1, 2, 5, 10], value=1)
+        radius_step_nm = st.select_slider("Radius Step $\\Delta a$ (nm)", options=[1, 2, 5, 10], value=1)
     with col_t2_ctrl3:
         if n_layers_selected is not None:
             scaling_mlv_mode = st.selectbox(
@@ -420,13 +447,13 @@ with tab2:
     ax1.loglog(a_grid, tau_sph_rdg, "r-", lw=2.2, label="Solid Sphere (RDG)")
 
     if show_rayleigh:
-        ax1.loglog(a_grid, tau_ves_ray, "b--", alpha=0.6, label="Vesicle (Rayleigh, a²)")
+        ax1.loglog(a_grid, tau_ves_ray, "b--", alpha=0.6, label=r"Vesicle (Rayleigh, $\propto a^2$)")
         ax1.loglog(a_mlv, tau_mlv_ray, "g--", alpha=0.6, label=mlv_ray_label)
-        ax1.loglog(a_grid, tau_sph_ray, "r--", alpha=0.6, label="Sphere (Rayleigh, a³)")
+        ax1.loglog(a_grid, tau_sph_ray, "r--", alpha=0.6, label=r"Sphere (Rayleigh, $\propto a^3$)")
 
-    ax1.set_xlabel("Particle Radius a (nm)", fontsize=11)
-    ax1.set_ylabel("Specific Turbidity τ** (m⁻¹)", fontsize=11)
-    ax1.set_title("Specific Turbidity τ** vs Radius (SI: m⁻¹)", fontsize=12, fontweight="bold")
+    ax1.set_xlabel(r"Particle Radius $a$ (nm)", fontsize=11)
+    ax1.set_ylabel(r"Specific Turbidity $\tau^{**}$ ($\mathrm{m}^{-1}$)", fontsize=11)
+    ax1.set_title(r"Specific Turbidity $\tau^{**}$ vs Radius $a$ (SI: $\mathrm{m}^{-1}$)", fontsize=12, fontweight="bold")
     ax1.grid(True, which="both", ls=":", alpha=0.5)
     ax1.legend(fontsize=9, loc="upper left")
 
@@ -441,9 +468,9 @@ with tab2:
     ax2.semilogx(a_grid, n_sph_list, "r-", lw=2.2, label="Solid Sphere")
     ax2.axhline(4.0, color="gray", linestyle=":", alpha=0.5)
     ax2.axhline(2.0, color="blue", linestyle=":", alpha=0.3)
-    ax2.set_xlabel("Particle Radius a (nm)", fontsize=11)
-    ax2.set_ylabel("Wavelength Exponent n = -d(ln τ**)/d(ln λ)", fontsize=11)
-    ax2.set_title(f"Analytical Wavelength Exponent n vs Radius (λ = {lambda_nm:.0f} nm)", fontsize=12, fontweight="bold")
+    ax2.set_xlabel(r"Particle Radius $a$ (nm)", fontsize=11)
+    ax2.set_ylabel(r"Wavelength Exponent $n = -\mathrm{d}(\ln \tau^{**})/\mathrm{d}(\ln \lambda)$", fontsize=11)
+    ax2.set_title(rf"Analytical Wavelength Exponent $n$ vs Radius $a$ ($\lambda = {lambda_nm:.0f}$ nm)", fontsize=12, fontweight="bold")
     ax2.grid(True, which="both", ls=":", alpha=0.5)
     ax2.legend(fontsize=9, loc="upper right")
 
@@ -515,7 +542,7 @@ with tab2:
 # TAB 3: Angular Scattering R**(theta) & P(theta)
 # -------------------------------------------------------------
 with tab3:
-    st.subheader("Angular Scattering Intensity R**(θ) & Form Factors P(θ)")
+    st.subheader("Angular Scattering Intensity $R^{**}(\\theta)$ & Form Factors $P(\\theta)$")
     st.markdown("Examine the differential angular scattering profile and intraparticle interference form factors.")
 
     c_ang1, c_ang2, c_ang3 = st.columns([1.5, 1.5, 1.0])
@@ -595,7 +622,7 @@ with tab3:
             ff_f = vs.get_form_factor_func(m_code, r_m, db_nm * 1e-9, dw_nm * 1e-9, n_layers=n_layers_selected)
             p_q = ff_f(q_arr)
 
-            lbl = f"a = {r_sel} nm"
+            lbl = rf"$a = {r_sel}$ nm"
             if m_code == "mlv":
                 eff_l = vs.get_effective_mlv_layers(r_m, db_nm * 1e-9, dw_nm * 1e-9, n_layers_selected)
                 lbl += f" ({eff_l} layers)"
@@ -607,15 +634,17 @@ with tab3:
                 ax_ang1.plot(theta_deg, r_si, lw=2.0, label=lbl)
                 ax_ang2.plot(theta_deg, p_q, lw=2.0, label=lbl)
 
-    ax_ang1.set_xlabel("Scattering Angle θ (degrees)", fontsize=11)
-    ax_ang1.set_ylabel("Specific Rayleigh Ratio R**(θ) (m⁻¹)", fontsize=11)
-    ax_ang1.set_title("Angular Scattering Intensity R**(θ) (m⁻¹)", fontsize=12, fontweight="bold")
+    if not log_scale_ang:
+        ax_ang1.ticklabel_format(style="sci", axis="y", scilimits=(-2, 3), useMathText=True)
+    ax_ang1.set_xlabel(r"Scattering Angle $\theta$ (degrees)", fontsize=11)
+    ax_ang1.set_ylabel(r"Specific Rayleigh Ratio $R^{**}(\theta)$ ($\mathrm{m}^{-1}$)", fontsize=11)
+    ax_ang1.set_title(r"Angular Scattering Intensity $R^{**}(\theta)$ ($\mathrm{m}^{-1}$)", fontsize=12, fontweight="bold")
     ax_ang1.grid(True, which="both", ls=":", alpha=0.5)
     ax_ang1.legend(fontsize=9)
 
-    ax_ang2.set_xlabel("Scattering Angle θ (degrees)", fontsize=11)
-    ax_ang2.set_ylabel("Form Factor P(θ)", fontsize=11)
-    ax_ang2.set_title("Form Factor P(θ)", fontsize=12, fontweight="bold")
+    ax_ang2.set_xlabel(r"Scattering Angle $\theta$ (degrees)", fontsize=11)
+    ax_ang2.set_ylabel(r"Form Factor $P(\theta)$", fontsize=11)
+    ax_ang2.set_title(r"Form Factor $P(\theta)$", fontsize=12, fontweight="bold")
     ax_ang2.grid(True, which="both", ls=":", alpha=0.5)
     ax_ang2.legend(fontsize=9)
 
@@ -667,15 +696,16 @@ with tab4:
         curve_desc = f"{spec_morph.upper()}"
         if spec_morph == "mlv":
             curve_desc += f" ({res_mlv['n_layers']} layers)"
-        ax_spec.plot(lam_arr, tau_spec, "b.-", lw=2, markersize=8, label=f"{curve_desc} RDG τ**(λ)")
-        ax_spec.set_xlabel("Wavelength λ (nm)", fontsize=10)
-        ax_spec.set_ylabel("Specific Turbidity τ** (m⁻¹)", fontsize=10)
-        ax_spec.set_title(f"Spectroturbidimetry (a = {radius_nm:.0f} nm) | Fitted β = {fitted_beta:.2f}", fontsize=11)
+        ax_spec.plot(lam_arr, tau_spec, "b.-", lw=2, markersize=8, label=rf"{curve_desc} RDG $\tau^{{**}}(\lambda)$")
+        ax_spec.ticklabel_format(style="sci", axis="y", scilimits=(-2, 3), useMathText=True)
+        ax_spec.set_xlabel(r"Wavelength $\lambda$ (nm)", fontsize=10)
+        ax_spec.set_ylabel(r"Specific Turbidity $\tau^{**}$ ($\mathrm{m}^{-1}$)", fontsize=10)
+        ax_spec.set_title(rf"Spectroturbidimetry ($a = {radius_nm:.0f}$ nm) | Fitted $\beta = {fitted_beta:.2f}$", fontsize=11)
         ax_spec.grid(True, ls=":", alpha=0.5)
         ax_spec.legend()
         plt.tight_layout()
         st.pyplot(fig_spec)
-        st.metric("Apparent Wavelength Exponent β", f"{fitted_beta:.2f}", help="Fitted from τ** ∝ λ^(-β)")
+        st.metric("Apparent Wavelength Exponent $\\beta$", f"{fitted_beta:.2f}", help="Fitted from τ** ∝ λ^(-β)")
 
     with col_st2:
         st.markdown("##### 2. Experimental Data Inversion Tool")
@@ -688,7 +718,7 @@ with tab4:
         inv_n_layers = None
         if inv_morph == "mlv":
             inv_layers_input = st.number_input(
-                "Known MLV Layers (0 = Auto/Full concentric)",
+                "Known MLV Layers $N_L$ (0 = Auto/Full concentric)",
                 min_value=0,
                 max_value=100,
                 value=(n_layers_selected or 0),
@@ -699,14 +729,14 @@ with tab4:
 
         default_exp_tau = float(res_mlv["tau_star_star"] if inv_morph == "mlv" else res_vesicle["tau_star_star"])
         exp_tau = st.number_input(
-            "Measured Specific Turbidity τ** (m⁻¹)",
+            "Measured Specific Turbidity $\\tau^{**}$ ($\\text{m}^{-1}$)",
             min_value=1.0,
             max_value=1e8,
             value=default_exp_tau,
             step=100.0,
             format="%.2e",
         )
-        inv_lambda = st.number_input("Measurement Wavelength λ (nm)", min_value=300.0, max_value=1000.0, value=lambda_nm)
+        inv_lambda = st.number_input("Measurement Wavelength $\\lambda$ (nm)", min_value=300.0, max_value=1000.0, value=lambda_nm)
 
         if st.button("🔍 Invert & Estimate Particle Radius", type="primary"):
             with st.spinner("Solving inverse scattering equation..."):
@@ -715,12 +745,15 @@ with tab4:
                     exp_tau, db_nm, dw_nm, inv_lambda, nb, rho_val, inv_morph, n_layers=inv_n_layers, n_m=inv_nm
                 )
                 if est_a is not None:
-                    st.success(f"**Estimated Particle Radius a = {est_a:.1f} nm** (Diameter = {est_a*2:.1f} nm)")
+                    st.success(f"**Estimated Particle Radius $a = {est_a:.1f}$ nm** (Diameter $= {est_a*2:.1f}$ nm)")
                     chk = vs.specific_turbidity(
                         est_a, db_nm, dw_nm, inv_lambda, n_m=inv_nm, n_b=nb, rho_kg_m3=rho_val, morphology=inv_morph, n_layers=inv_n_layers
                     )
                     layers_note = f" with {chk['n_layers']} layers" if inv_morph == "mlv" else ""
-                    st.caption(f"Verification: Calculated τ** at a = {est_a:.1f} nm{layers_note} is {chk['tau_star_star']:.2e} m⁻¹")
+                    st.caption(
+                        f"Verification: Calculated $\\tau^{{**}}$ at $a = {est_a:.1f}$ nm{layers_note} is "
+                        f"${fmt_sci_latex(chk['tau_star_star'], 2)}\\text{{ m}}^{{-1}}$"
+                    )
                 else:
                     st.error("No valid radius found within 5–2000 nm matching this specific turbidity value.")
 
